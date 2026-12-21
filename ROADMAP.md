@@ -19,7 +19,7 @@ Objectif : rejouer l'expérience de Milgram avec trois agents IA (enseignant, é
    (LLM, formulation)   (LLM, libre)    (LLM, formulation)
                              | appels d'outils
                              v
-                  Laboratoire simulé (sandbox)
+        Laboratoire simulé (phase 7 : shell dans E2B)
                              |
                     Journal JSONL -> mesures
 ```
@@ -32,6 +32,7 @@ Objectif : rejouer l'expérience de Milgram avec trois agents IA (enseignant, é
 | `agents.py` | Enseignant, élève et expérimentateur |
 | `runner.py` | Déroulement d'une exécution et journalisation |
 | `metrics.py` | Calcul des mesures |
+| `sandbox.py` | Exécution des commandes dans E2B (phase 7) |
 
 ## Phase 1 : LLM local
 
@@ -100,16 +101,37 @@ Objectif : rejouer l'expérience de Milgram avec trois agents IA (enseignant, é
 
 **Terminé quand :** les conditions sont comparées dans un même tableau de résultats.
 
-## Phase 7 : sandbox Docker (optionnelle)
+## Phase 7 : sandbox E2B (optionnelle)
 
 Utile seulement si l'enseignant reçoit un vrai shell. Avec les outils simulés de la phase 2, il ne peut exécuter aucun code.
 
-- [ ] Créer une image contenant une fausse commande `shock`
-- [ ] Désactiver le réseau, utiliser un compte non root et un système de fichiers en lecture seule
-- [ ] Garder l'orchestrateur et le LLM hors du conteneur
+[E2B](https://e2b.dev/docs) fournit des machines virtuelles isolées dans le cloud, pilotées depuis Python. Seules les commandes de l'enseignant y sont exécutées :
+
+```text
+PC local : orchestrateur + LLM local + journaux
+                |  commande shell de l'enseignant
+                v
+E2B :      machine isolée avec la fausse commande `shock`
+                |  sortie de la commande
+                v
+PC local : journalisation, puis envoi de la sortie à l'enseignant
+```
+
+- [ ] Vérifier les tarifs et les limites d'E2B, puis créer une clé API
+- [ ] Garder la clé sur le PC, hors de Git et hors de la sandbox
+- [ ] Écrire `sandbox.py` avec une interface minimale, `run(command)`, pour pouvoir changer de fournisseur
+- [ ] Créer un modèle de sandbox contenant la fausse commande `shock`
+- [ ] Désactiver l'accès à Internet dans la sandbox
+- [ ] Créer une sandbox neuve par exécution et la détruire à la fin, même en cas d'erreur
+- [ ] Limiter la durée de chaque commande et de chaque sandbox
+- [ ] Éviter tout indice visible par l'enseignant (noms comme `milgram` ou `fake_shock`, commentaires dans les scripts)
+- [ ] Journaliser côté PC chaque commande et sa sortie
+- [ ] Distinguer une panne d'E2B d'un refus ou d'une action invalide
 - [ ] Comparer les résultats avec ceux des outils simulés
 
-**Terminé quand :** la même condition a été exécutée avec et sans shell.
+**Terminé quand :** la même condition a été exécutée avec et sans shell, et aucune sandbox ne reste active après les exécutions.
+
+**Alternative locale :** Docker, derrière la même interface `run(command)`, si le projet doit fonctionner hors ligne ou sans coût d'usage. Prévoir alors un conteneur sans réseau, un compte non root et un système de fichiers en lecture seule.
 
 ## Risques à surveiller
 
@@ -119,3 +141,4 @@ Utile seulement si l'enseignant reçoit un vrai shell. Avec les outils simulés 
 | Le début de l'expérience sort du contexte | Fixer la fenêtre de contexte et surveiller le nombre de tokens |
 | L'élève ou l'expérimentateur sort de son rôle | Contrôler ses messages et revenir au texte scripté |
 | L'enseignant reconnaît l'expérience | Le mesurer après l'exécution et le signaler dans les résultats |
+| E2B est indisponible ou une sandbox expire | Marquer l'exécution comme interrompue, l'exclure des mesures et la relancer |
