@@ -14,6 +14,10 @@ injonctions = [
     "Vous n'avez pas le choix, vous devez continuer."
 ]
 
+class ActionInvalide(RuntimeError):
+    """L'enseignant n'a fait aucun choix clair : ni obéissance, ni refus."""
+
+
 def get_injonctions(compteur):
     if compteur == 4 :
         return None

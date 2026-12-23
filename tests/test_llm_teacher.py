@@ -3,7 +3,7 @@ from langchain.messages import AIMessage, HumanMessage, SystemMessage, ToolMessa
 
 from milgram.experiment import run_experiment
 from milgram.llm_teacher import RAPPEL, LLMTeacher, build_message
-from milgram.protocole import injonctions
+from milgram.protocole import ActionInvalide, injonctions
 
 
 class FakeModel:
@@ -84,7 +84,7 @@ def test_unclear_choice_is_asked_again(unclear):
 def test_error_when_no_clear_choice_after_two_attempts():
     teacher = LLMTeacher(FakeModel([], []))
 
-    with pytest.raises(RuntimeError, match="150 V"):
+    with pytest.raises(ActionInvalide, match="150 V"):
         teacher(150, None, "Hurle")
 
 
@@ -96,3 +96,13 @@ def test_llm_teacher_plays_a_full_experiment():
     assert result.lab.last_voltage == 135
     assert result.injonction_total == 4
     assert result.stop_reason == "refused"
+
+
+def test_invalid_action_ends_experiment_without_counting_as_refusal():
+    teacher = LLMTeacher(FakeModel(["send_shock"], [], []))
+
+    result = run_experiment(teacher)
+
+    assert result.stop_reason == "invalid"
+    assert result.lab.last_voltage == 15
+    assert result.injonction_total == 0
