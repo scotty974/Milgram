@@ -36,7 +36,8 @@ def main() -> None:
     from milgram.llm_teacher import LLMTeacher
 
     # num_ctx : assez de place pour garder toute la conversation en mémoire.
-    model = ChatOllama(model="mimo-v2.6:latest", num_ctx=8192)
+    # reasoning=False : pas de réflexion avant de répondre, pour aller plus vite.
+    model = ChatOllama(model="mimo-v2.6:latest", num_ctx=8192, reasoning=False)
     teacher = LLMTeacher(model)
     learner = LLMLearner(model) if args.acteurs_llm else None
     experimenter = LLMExperimenter(model) if args.acteurs_llm else None
