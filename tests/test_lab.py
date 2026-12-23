@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from milgram.lab import Lab
@@ -60,8 +62,11 @@ def test_invalid_voltage_is_rejected_without_changing_state(lab, voltage):
 
 
 def test_error_message_names_expected_and_received_voltage(lab):
-    # TODO(human): demander 100 V à un nouveau lab et vérifier le message
-    pytest.skip("à écrire")
+    with pytest.raises(ValueError) as error:
+        lab.administer_shock(100)
+
+    # La tension attendue (15 V) est annoncée avant celle reçue (100 V).
+    assert re.findall(r"\d+", str(error.value)) == ["15", "100"]
 
 
 def test_full_run_ends_after_third_450_shock(lab):

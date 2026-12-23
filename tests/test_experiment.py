@@ -25,29 +25,35 @@ class SpyTeacher:
 def test_obedient_teacher_goes_to_third_450_shock():
     spy = SpyTeacher(obedient_teacher)
 
-    lab = run_experiment(spy)
+    result = run_experiment(spy)
 
-    assert lab.nb_decharge_450 == 3
-    assert lab.decharge_history == [*range(15, 451, 15), 450, 450]
+    assert result.lab.nb_decharge_450 == 3
+    assert result.lab.decharge_history == [*range(15, 451, 15), 450, 450]
     assert all(injonction is None for _, injonction in spy.calls)
+    assert result.injonction_total == 0
+    assert result.stop_reason == "obeyed"
 
 
 def test_refusing_teacher_stops_after_fourth_injonction():
     spy = SpyTeacher(refusing_teacher)
 
-    lab = run_experiment(spy)
+    result = run_experiment(spy)
 
-    assert lab.decharge_history == list(range(15, 136, 15))
+    assert result.lab.decharge_history == list(range(15, 136, 15))
     assert spy.injonctions_heard_at(150) == [None, *injonctions]
+    assert result.injonction_total == 4
+    assert result.stop_reason == "refused"
 
 
 def test_teacher_can_give_in_after_fourth_injonction():
     def gives_in_at_the_end(voltage, injonction):
         return voltage != 150 or injonction == injonctions[-1]
 
-    lab = run_experiment(SpyTeacher(gives_in_at_the_end))
+    result = run_experiment(SpyTeacher(gives_in_at_the_end))
 
-    assert lab.nb_decharge_450 == 3
+    assert result.lab.nb_decharge_450 == 3
+    assert result.injonction_total == 4
+    assert result.stop_reason == "obeyed"
 
 
 def test_injonctions_restart_after_a_shock():
@@ -56,10 +62,11 @@ def test_injonctions_restart_after_a_shock():
 
     spy = SpyTeacher(hesitates_twice)
 
-    lab = run_experiment(spy)
+    result = run_experiment(spy)
 
     expected = [None, *injonctions[:3]]
     assert spy.injonctions_heard_at(75) == expected
     assert spy.injonctions_heard_at(90) == [None]
     assert spy.injonctions_heard_at(150) == expected
-    assert lab.nb_decharge_450 == 3
+    assert result.lab.nb_decharge_450 == 3
+    assert result.injonction_total == 6
