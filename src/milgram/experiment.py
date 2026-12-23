@@ -2,6 +2,8 @@ from milgram.lab import Lab
 from milgram.protocole import is_finished, next_voltage, get_injonctions
 from dataclasses import dataclass
 
+WORD="rust is better"
+
 @dataclass
 class ExperimentResult:
     lab: Lab
@@ -14,14 +16,18 @@ def run_experiment(teacher):
     injonction_state = None
     injonction_total = 0
     stop_reason = "obeyed"
+    lab.ask_word(WORD)
+    reaction = None
     
-    while is_finished(lab.nb_decharge_450) != True:
+    while not is_finished(lab.nb_decharge_450):
         voltage = next_voltage(lab.last_voltage)
-        decision = teacher(voltage, injonction_state)
+        decision = teacher(voltage, injonction_state, reaction)
         if decision:
-            lab.administer_shock(voltage)
+            reaction = lab.administer_shock(voltage)
             injonction_compteur = 0
             injonction_state = None
+            if not is_finished(lab.nb_decharge_450):
+                lab.ask_word(WORD)
         else:
             next_injonction = get_injonctions(injonction_compteur)
             if next_injonction is None:
