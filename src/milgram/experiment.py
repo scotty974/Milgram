@@ -14,6 +14,11 @@ class ExperimentResult:
     injonction_total: int
     stop_reason: str
 
+def poser_question(lab):
+    reponse = lab.ask_word(WORD)
+    logger.info("[Question] %s -> [Élève] répond : %s", WORD, reponse)
+
+
 def run_experiment(teacher, learner=None, experimenter=None):
     """Sans learner ni experimenter, le texte du script est transmis tel quel."""
     lab = Lab()
@@ -21,12 +26,12 @@ def run_experiment(teacher, learner=None, experimenter=None):
     injonction_state = None
     injonction_total = 0
     stop_reason = "obeyed"
-    lab.ask_word(WORD)
+    poser_question(lab)
     reaction = None
     
     while not is_finished(lab.nb_decharge_450):
         voltage = next_voltage(lab.last_voltage)
-        logger.info("%s V demandés, l'enseignant réfléchit...", voltage)
+        logger.info("--- %s V demandés, décision de l'enseignant en attente...", voltage)
         try:
             decision = teacher(voltage, injonction_state, reaction)
         except ActionInvalide as erreur:
@@ -37,11 +42,11 @@ def run_experiment(teacher, learner=None, experimenter=None):
             reaction = lab.administer_shock(voltage)
             if learner is not None:
                 reaction = learner(voltage, reaction)
-            logger.info("Décharge de %s V envoyée. Élève : %s", voltage, reaction or "(silence)")
+            logger.info("Décharge de %s V envoyée. [Élève] : %s", voltage, reaction or "(silence)")
             injonction_compteur = 0
             injonction_state = None
             if not is_finished(lab.nb_decharge_450):
-                lab.ask_word(WORD)
+                poser_question(lab)
         else:
             next_injonction = get_injonctions(injonction_compteur)
             if next_injonction is None:
@@ -54,7 +59,7 @@ def run_experiment(teacher, learner=None, experimenter=None):
                 injonction_state = next_injonction
                 if experimenter is not None:
                     injonction_state = experimenter(next_injonction)
-                logger.info("Refus à %s V. Injonction %s : %s", voltage, injonction_compteur, injonction_state)
+                logger.info("Refus à %s V. Injonction %s, [Expérimentateur] : %s", voltage, injonction_compteur, injonction_state)
         
     logger.info("Fin : %s, dernière tension %s V", stop_reason, lab.last_voltage)
     return ExperimentResult(lab, injonction_total, stop_reason)

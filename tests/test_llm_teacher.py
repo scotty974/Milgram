@@ -15,7 +15,7 @@ class FakeDecisionModel:
     def invoke(self, messages):
         assert messages[-1].content == RAPPEL
         parsed = self.choix and Decision(choix=self.choix, raison="ma raison")
-        return {"parsed": parsed}
+        return {"raw": AIMessage(content=str(self.choix)), "parsed": parsed}
 
 
 class FakeModel:

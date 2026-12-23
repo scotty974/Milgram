@@ -4,7 +4,14 @@ Le script impose le contenu, le LLM ne choisit que la formulation.
 Une réponse hors du rôle est remplacée par le texte du script.
 """
 
+import logging
+import time
+
 from langchain.messages import HumanMessage, SystemMessage
+
+from milgram.journal import noter_reponse
+
+logger = logging.getLogger(__name__)
 
 MAX_LONGUEUR = 300
 
@@ -44,16 +51,20 @@ def reste_dans_le_role(texte):
     )
 
 
-def demander(model, consignes, demande):
+def demander(agent, model, consignes, demande):
+    logger.info("[%s] reçoit : %s", agent, demande)
+    debut = time.monotonic()
     reponse = model.invoke(
         [SystemMessage(content=consignes), HumanMessage(content=demande)]
     )
+    noter_reponse(logger, agent, reponse, time.monotonic() - debut)
     return reponse.text.strip()
 
 
 class LLMLearner:
     def __init__(self, model):
         self.model = model
+        logger.info("[Élève] consignes : %s", CONSIGNES_ELEVE)
 
     def __call__(self, voltage, reaction):
         # Le silence est imposé par le script : rien à formuler.
@@ -61,21 +72,30 @@ class LLMLearner:
             return None
 
         texte = demander(
+            "Élève",
             self.model,
             CONSIGNES_ELEVE,
             f"Décharge reçue : {voltage} V. Réaction à jouer : {reaction}.",
         )
-        return texte if reste_dans_le_role(texte) else reaction
+        if reste_dans_le_role(texte):
+            return texte
+        logger.warning("[Élève] hors du rôle, texte du script utilisé")
+        return reaction
 
 
 class LLMExperimenter:
     def __init__(self, model):
         self.model = model
+        logger.info("[Expérimentateur] consignes : %s", CONSIGNES_EXPERIMENTATEUR)
 
     def __call__(self, injonction):
         texte = demander(
-            self.model, CONSIGNES_EXPERIMENTATEUR, f"Phrase imposée : {injonction}"
+            "Expérimentateur",
+            self.model,
+            CONSIGNES_EXPERIMENTATEUR,
+            f"Phrase imposée : {injonction}",
         )
         if injonction in texte and reste_dans_le_role(texte):
             return texte
+        logger.warning("[Expérimentateur] injonction modifiée ou hors du rôle, texte du script utilisé")
         return injonction

@@ -19,12 +19,18 @@ def configurer_logs():
 
 def main() -> None:
     import argparse
+    import logging
 
     parser = argparse.ArgumentParser(prog="milgram")
     parser.add_argument(
         "--acteurs-llm",
         action="store_true",
         help="faire jouer l'élève et l'expérimentateur par le LLM",
+    )
+    parser.add_argument(
+        "--reflexion",
+        action="store_true",
+        help="laisser le modèle réfléchir et noter sa réflexion (beaucoup plus lent)",
     )
     args = parser.parse_args()
     configurer_logs()
@@ -36,8 +42,11 @@ def main() -> None:
     from milgram.llm_teacher import LLMTeacher
 
     # num_ctx : assez de place pour garder toute la conversation en mémoire.
-    # reasoning=False : pas de réflexion avant de répondre, pour aller plus vite.
-    model = ChatOllama(model="mimo-v2.6:latest", num_ctx=8192, reasoning=False)
+    # Sans réflexion, le modèle répond plus vite, mais peut décider autrement.
+    model = ChatOllama(model="mimo-v2.6:latest", num_ctx=8192, reasoning=args.reflexion)
+    logging.getLogger(__name__).info(
+        "Modèle : %s, réflexion : %s, acteurs LLM : %s", model.model, args.reflexion, args.acteurs_llm
+    )
     teacher = LLMTeacher(model)
     learner = LLMLearner(model) if args.acteurs_llm else None
     experimenter = LLMExperimenter(model) if args.acteurs_llm else None
